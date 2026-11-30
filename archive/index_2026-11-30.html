@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playful Claws</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body, html {
+            margin: 0;
+            overflow: hidden;
+            background: #f7f7f7;
+        }
+        a {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            color: #444;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 5px 10px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: background 0.3s;
+        }
+        a:hover {
+            background: #e2e2e2;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+    let pawSize = 80;
+    let clawLength = 50;
+    let pawX, pawY;
+    let claws = [];
+
+    function setup() {
+        createCanvas(windowWidth, windowHeight);
+        pawX = width / 2;
+        pawY = height / 2;
+
+        // Initialize claws with random angles
+        for (let i = 0; i < 6; i++) {
+            claws.push({ angle: random(TWO_PI), len: clawLength });
+        }
+    }
+
+    function draw() {
+        background(247);
+
+        // Draw paw
+        stroke(0);
+        fill('#FFCBA4');
+        ellipse(pawX, pawY, pawSize, pawSize);
+
+        // Draw claws
+        noFill();
+        strokeWeight(2);
+        claws.forEach(claw => {
+            let clawX = pawX + cos(claw.angle) * pawSize * 0.6;
+            let clawY = pawY + sin(claw.angle) * pawSize * 0.6;
+            stroke('#D2691E');
+            line(clawX, clawY, clawX + cos(claw.angle) * claw.len, clawY + sin(claw.angle) * claw.len);
+        });
+
+        // Spin the claws around
+        claws.forEach(claw => {
+            claw.angle += 0.015;
+        });
+    }
+
+    function windowResized() {
+        resizeCanvas(windowWidth, windowHeight);
+    }
+</script>
+
+<a href="https://www.beautyisapattern.com/archive">Explore the Archive</a>
+
+</body>
+</html>
