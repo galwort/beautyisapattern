@@ -3,83 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Playful Claws</title>
-    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <title>Continuum of Being</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
     <style>
-        body, html {
+        body {
             margin: 0;
             overflow: hidden;
-            background: #f7f7f7;
+            background-color: #0a0a0a;
         }
         a {
             position: absolute;
             bottom: 10px;
-            right: 15px;
-            color: #444;
-            font-family: Arial, sans-serif;
-            font-size: 14px;
+            right: 10px;
+            color: #ffffff;
             text-decoration: none;
-            background: rgba(255, 255, 255, 0.8);
-            padding: 5px 10px;
-            border-radius: 4px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            transition: background 0.3s;
-        }
-        a:hover {
-            background: #e2e2e2;
+            font-size: 14px;
         }
     </style>
 </head>
 <body>
+    <script>
+        const colors = ['#FF6F61', '#6B5B95', '#88B04B', '#FFA07A', '#2E8B57'];
+        let circles = [];
 
-<script>
-    let pawSize = 80;
-    let clawLength = 50;
-    let pawX, pawY;
-    let claws = [];
-
-    function setup() {
-        createCanvas(windowWidth, windowHeight);
-        pawX = width / 2;
-        pawY = height / 2;
-
-        // Initialize claws with random angles
-        for (let i = 0; i < 6; i++) {
-            claws.push({ angle: random(TWO_PI), len: clawLength });
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            noStroke();
+            for (let i = 0; i < 100; i++) {
+                circles.push(new MovingCircle());
+            }
         }
-    }
 
-    function draw() {
-        background(247);
+        function draw() {
+            background(10, 10, 10, 20); // Slight trail effect
+            circles.forEach(circle => {
+                circle.update();
+                circle.display();
+            });
+        }
 
-        // Draw paw
-        stroke(0);
-        fill('#FFCBA4');
-        ellipse(pawX, pawY, pawSize, pawSize);
+        class MovingCircle {
+            constructor() {
+                this.x = random(width);
+                this.y = random(height);
+                this.diameter = random(15, 50);
+                this.color = random(colors);
+                this.xSpeed = random(-1, 1);
+                this.ySpeed = random(-1, 1);
+            }
 
-        // Draw claws
-        noFill();
-        strokeWeight(2);
-        claws.forEach(claw => {
-            let clawX = pawX + cos(claw.angle) * pawSize * 0.6;
-            let clawY = pawY + sin(claw.angle) * pawSize * 0.6;
-            stroke('#D2691E');
-            line(clawX, clawY, clawX + cos(claw.angle) * claw.len, clawY + sin(claw.angle) * claw.len);
-        });
+            update() {
+                this.x += this.xSpeed;
+                this.y += this.ySpeed;
+                
+                if (this.x < 0 || this.x > width) {
+                    this.xSpeed *= -1;
+                }
+                if (this.y < 0 || this.y > height) {
+                    this.ySpeed *= -1;
+                }
+            }
 
-        // Spin the claws around
-        claws.forEach(claw => {
-            claw.angle += 0.015;
-        });
-    }
+            display() {
+                fill(this.color);
+                ellipse(this.x, this.y, this.diameter, this.diameter);
+            }
+        }
 
-    function windowResized() {
-        resizeCanvas(windowWidth, windowHeight);
-    }
-</script>
-
-<a href="https://www.beautyisapattern.com/archive">Explore the Archive</a>
-
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+    <a href="https://www.beautyisapattern.com/archive" target="_blank">Explore the Archive</a>
 </body>
 </html>
