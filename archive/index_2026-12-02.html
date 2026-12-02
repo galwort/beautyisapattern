@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inner Beauty in Motion</title>
+  <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background-color: #eeeeee;
+    }
+    #link {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background-color: rgba(0, 0, 0, 0.5);
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      transition: background-color 0.3s;
+    }
+    #link:hover {
+      background-color: rgba(0, 0, 0, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+  <script>
+    let circles = [];
+    let maxCircles = 150;
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      noStroke();
+      for(let i = 0; i < maxCircles; i++) {
+        circles[i] = new MovingCircle(random(width), random(height));
+      }
+    }
+
+    function draw() {
+      background(255);
+      let centralColor = color(255, 160, 122, 90); // Light Salmon
+
+      circles.forEach(circle => {
+        circle.update();
+        circle.display();
+        circle.color = lerpColor(circle.color, centralColor, 0.01);
+      });
+    }
+
+    class MovingCircle {
+      constructor(x, y) {
+        this.position = createVector(x, y);
+        this.velocity = createVector(random(-2, 2), random(-2, 2));
+        this.radius = random(5, 15);
+        this.color = color(random(100, 255), random(100, 255), random(255));
+      }
+
+      update() {
+        this.position.add(this.velocity);
+
+        if (this.position.x > width || this.position.x < 0) {
+          this.velocity.x *= -1;
+        }
+        if (this.position.y > height || this.position.y < 0) {
+          this.velocity.y *= -1;
+        }
+      }
+
+      display() {
+        fill(this.color);
+        ellipse(this.position.x, this.position.y, this.radius * 2, this.radius * 2);
+      }
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+    }
+  </script>
+
+  <a id="link" href="https://www.beautyisapattern.com/archive" target="_blank">Explore More Patterns</a>
+</body>
+</html>
