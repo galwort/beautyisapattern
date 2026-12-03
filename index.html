@@ -1,90 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inner Beauty in Motion</title>
-  <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
-  <style>
-    body, html {
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font-family: Arial, sans-serif;
-      background-color: #eeeeee;
-    }
-    #link {
-      position: absolute;
-      bottom: 10px;
-      right: 10px;
-      background-color: rgba(0, 0, 0, 0.5);
-      padding: 8px 12px;
-      border-radius: 8px;
-      color: #fff;
-      text-decoration: none;
-      font-size: 14px;
-      transition: background-color 0.3s;
-    }
-    #link:hover {
-      background-color: rgba(0, 0, 0, 0.7);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <title>The Canvas of Time</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #212121;
+        }
+
+        a {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #FFFFFF;
+            font-size: 1em;
+            text-decoration: none;
+            border: 1px solid transparent;
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: background-color 0.3s, color 0.3s, border 0.3s;
+        }
+
+        a:hover {
+            background-color: #FFFFFF;
+            color: #212121;
+            border: 1px solid #212121;
+        }
+    </style>
 </head>
 <body>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
-  <script>
-    let circles = [];
-    let maxCircles = 150;
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        const shapes = [];
+        let timeCounter = 0;
 
-    function setup() {
-      createCanvas(windowWidth, windowHeight);
-      noStroke();
-      for(let i = 0; i < maxCircles; i++) {
-        circles[i] = new MovingCircle(random(width), random(height));
-      }
-    }
-
-    function draw() {
-      background(255);
-      let centralColor = color(255, 160, 122, 90); // Light Salmon
-
-      circles.forEach(circle => {
-        circle.update();
-        circle.display();
-        circle.color = lerpColor(circle.color, centralColor, 0.01);
-      });
-    }
-
-    class MovingCircle {
-      constructor(x, y) {
-        this.position = createVector(x, y);
-        this.velocity = createVector(random(-2, 2), random(-2, 2));
-        this.radius = random(5, 15);
-        this.color = color(random(100, 255), random(100, 255), random(255));
-      }
-
-      update() {
-        this.position.add(this.velocity);
-
-        if (this.position.x > width || this.position.x < 0) {
-          this.velocity.x *= -1;
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            frameRate(30);
+            for (let i = 0; i < 100; i++) shapes.push(new Shape(random(width), random(height)));
         }
-        if (this.position.y > height || this.position.y < 0) {
-          this.velocity.y *= -1;
+
+        function draw() {
+            background(33, 33, 33, 25); // Soft fade effect
+            timeCounter += 0.01;
+            for (let shape of shapes) shape.moveAndDisplay(timeCounter);
         }
-      }
 
-      display() {
-        fill(this.color);
-        ellipse(this.position.x, this.position.y, this.radius * 2, this.radius * 2);
-      }
-    }
+        class Shape {
+            constructor(x, y) {
+                this.position = createVector(x, y);
+                this.size = random(30, 60);
+                this.speed = random(0.5, 1.5);
+                this.timeOffset = random(10);
+                this.color = [random(50, 200), random(100, 250), random(200, 255)];
+            }
 
-    function windowResized() {
-      resizeCanvas(windowWidth, windowHeight);
-    }
-  </script>
+            moveAndDisplay(time) {
+                // Circular motion influenced by time counter
+                this.position.x += sin(time + this.timeOffset) * this.speed;
+                this.position.y += cos(time + this.timeOffset) * this.speed;
+                let borderPos = this.size / 2;
 
-  <a id="link" href="https://www.beautyisapattern.com/archive" target="_blank">Explore More Patterns</a>
+                // Bouncing effect
+                if (this.position.x < borderPos || this.position.x > width - borderPos) this.speed *= -1;
+                if (this.position.y < borderPos || this.position.y > height - borderPos) this.speed *= -1;
+
+                noFill();
+                strokeWeight(2);
+                stroke(...this.color);
+                ellipse(this.position.x, this.position.y, this.size);
+            }
+        }
+    </script>
+
+    <a href="https://www.beautyisapattern.com/archive">Visit The Archive</a>
 </body>
 </html>
