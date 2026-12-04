@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memories Evolving</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #1c2532;
+        }
+        .footer {
+            position: fixed;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 1em;
+            font-family: Arial, sans-serif;
+            color: #c0c7c8;
+        }
+        .footer a {
+            color: #f1c40f;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let bubbles = [];
+        let historyInBack = true;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            background(28, 37, 50);
+            for (let i = 0; i < 50; i++) {
+                bubbles.push(new Bubble(random(width), random(height), random(20, 50)));
+            }
+        }
+
+        function draw() {
+            background(28, 37, 50, 25);
+
+            for (let bubble of bubbles) {
+                if(historyInBack) {
+                    let alpha = map(bubble.diameter, 20, 80, 200, 0);
+                    bubble.moveAndDisplay(alpha);
+                } else {
+                    let alpha = map(bubble.diameter, 20, 80, 0, 200);
+                    bubble.moveAndDisplay(alpha);
+                }
+            }
+            fill(255);
+            noStroke();
+            frameCount % 300 === 0 ? historyInBack = !historyInBack : null
+        }
+
+        class Bubble {
+            constructor(x, y, d) {
+                this.x = x;
+                this.y = y;
+                this.diameter = d;
+                this.speedX = random(-1.5, 1.5);
+                this.speedY = random(-1.5, 1.5);
+                this.color = color(random(150, 255), random(150, 255), random(255), 180);
+            }
+
+            moveAndDisplay(alpha) {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > width || this.x < 0) this.speedX *= -1;
+                if (this.y > height || this.y < 0) this.speedY *= -1;
+
+                this.show(alpha);
+            }
+
+            show(alpha) {
+                fill(red(this.color), green(this.color), blue(this.color), alpha);
+                ellipse(this.x, this.y, this.diameter);
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+    <div class="footer">
+        Discover the past at <a href="https://www.beautyisapattern.com/archive" target="_blank">Beauty is a Pattern Archive</a>
+    </div>
+</body>
+</html>
