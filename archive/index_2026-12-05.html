@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Path of Nature</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body, html {
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+        a {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: #ff6347;
+            text-decoration: none;
+            font-family: Arial, sans-serif;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let angle = 0;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            frameRate(60);
+            noFill();
+        }
+
+        function draw() {
+            background(20);
+            
+            translate(width / 2, height / 2);
+            let limit = TWO_PI;
+
+            // Creating a spiraling pattern
+            for (let a = 0; a < limit; a += 0.1) {
+                let x = (100 + 10 * a) * cos(a + angle);
+                let y = (100 + 10 * a) * sin(a + angle);
+
+                let r = map(sin(a + angle), -1, 1, 50, 255);
+                let b = map(cos(a + angle), -1, 1, 50, 255);
+
+                stroke(r, 100, b, 150);
+                strokeWeight(2);
+                line(0, 0, x, y);
+            }
+
+            angle += 0.01; // Animation speed control
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+    <a href="https://www.beautyisapattern.com/archive" target="_blank">Visit Our Archive</a>
+</body>
+</html>
