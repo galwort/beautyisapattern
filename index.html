@@ -3,64 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Path of Nature</title>
-    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <title>Path to Wellness</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
     <style>
-        body, html {
-            padding: 0;
+        body {
             margin: 0;
             overflow: hidden;
+            background: radial-gradient(circle, #87F1FF, #44C7F4, #0A2F73);
         }
-        a {
+
+        .archive-link {
             position: absolute;
-            bottom: 10px;
-            right: 10px;
-            color: #ff6347;
+            bottom: 20px;
+            right: 20px;
+            color: #fff;
             text-decoration: none;
-            font-family: Arial, sans-serif;
-        }
-        a:hover {
-            text-decoration: underline;
+            font-family: 'Arial', sans-serif;
+            font-size: 16px;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 5px;
         }
     </style>
 </head>
 <body>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
-    <script>
-        let angle = 0;
 
-        function setup() {
-            createCanvas(windowWidth, windowHeight);
-            frameRate(60);
-            noFill();
+<a class="archive-link" href="https://www.beautyisapattern.com/archive">Visit the Archive</a>
+
+<script>
+    let particles = [];
+
+    function setup() {
+        createCanvas(windowWidth, windowHeight);
+        for (let i = 0; i < 100; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function draw() {
+        background(10, 47, 115, 40);
+        
+        particles.forEach(p => {
+            p.update();
+            p.show();
+        });
+    }
+
+    class Particle {
+        constructor() {
+            this.pos = createVector(random(width), random(height));
+            this.vel = createVector(random(-1, 1), random(-1, 1));
+            this.size = random(5, 15);
+            this.offset = random(100);
         }
 
-        function draw() {
-            background(20);
-            
-            translate(width / 2, height / 2);
-            let limit = TWO_PI;
+        update() {
+            this.pos.add(this.vel);
 
-            // Creating a spiraling pattern
-            for (let a = 0; a < limit; a += 0.1) {
-                let x = (100 + 10 * a) * cos(a + angle);
-                let y = (100 + 10 * a) * sin(a + angle);
-
-                let r = map(sin(a + angle), -1, 1, 50, 255);
-                let b = map(cos(a + angle), -1, 1, 50, 255);
-
-                stroke(r, 100, b, 150);
-                strokeWeight(2);
-                line(0, 0, x, y);
+            if (this.pos.x > width || this.pos.x < 0) {
+                this.vel.x *= -1;
             }
 
-            angle += 0.01; // Animation speed control
+            if (this.pos.y > height || this.pos.y < 0) {
+                this.vel.y *= -1;
+            }
         }
 
-        function windowResized() {
-            resizeCanvas(windowWidth, windowHeight);
+        show() {
+            noStroke();
+            let r = map(sin(frameCount * 0.02 + this.offset), -1, 1, 200, 255);
+            let g = map(sin(frameCount * 0.02 + this.offset), -1, 1, 150, 255);
+            fill(r, g, 255, 180);
+            ellipse(this.pos.x, this.pos.y, this.size);
         }
-    </script>
-    <a href="https://www.beautyisapattern.com/archive" target="_blank">Visit Our Archive</a>
+    }
+
+    function windowResized() {
+        resizeCanvas(windowWidth, windowHeight);
+    }
+
+</script>
+
 </body>
 </html>
