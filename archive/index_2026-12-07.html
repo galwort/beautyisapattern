@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echoes of the Mind</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #222, #000);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            height: 100vh;
+        }
+        .link {
+            margin: 10px;
+            color: #88c;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: color 0.3s ease;
+        }
+        .link:hover {
+            color: #bbf;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+</head>
+<body>
+
+    <script>
+        const numParticles = 250;
+        let particles = [];
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle(random(width), random(height)));
+            }
+        }
+
+        function draw() {
+            background(17, 17, 17, 30);  // background with softness
+            
+            noFill();
+            strokeWeight(2);
+
+            // Draw particles and connecting lines
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].display();
+                for (let j = i + 1; j < particles.length; j++) {
+                    let dist = particles[i].position.dist(particles[j].position);
+                    if (dist < 150) {
+                        stroke(115, 115, 222, 150 - dist);
+                        line(particles[i].position.x, particles[i].position.y, particles[j].position.x, particles[j].position.y);
+                    }
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.position = createVector(x, y);
+                this.velocity = p5.Vector.random2D();
+                this.velocity.setMag(random(0.5, 2));
+                this.size = random(4, 12);
+            }
+
+            update() {
+                this.position.add(this.velocity);
+
+                // Wrap around edges
+                if (this.position.x > width) this.position.x = 0;
+                if (this.position.x < 0) this.position.x = width;
+                if (this.position.y > height) this.position.y = 0;
+                if (this.position.y < 0) this.position.y = height;
+            }
+
+            display() {
+                stroke(200, 200, 255);
+                ellipse(this.position.x, this.position.y, this.size);
+            }
+        }
+    </script>
+
+    <a href="https://www.beautyisapattern.com/archive" class="link">Explore the Archive</a>
+
+</body>
+</html>
