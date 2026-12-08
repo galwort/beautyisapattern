@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Embrace the Flames</title>
+    <link rel="icon" type="image/x-icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #1a1a1a 10%, #000);
+            font-family: 'Arial', sans-serif;
+        }
+        .archivelink {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 16px;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        .archivelink:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+<a class="archivelink" href="https://www.beautyisapattern.com/archive" target="_blank" rel="noopener noreferrer">Explore Archived Works</a>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+<script>
+    let flames = [];
+
+    function setup() {
+        createCanvas(windowWidth, windowHeight);
+        for (let i = 0; i < 200; i++) {
+            flames.push(new Flame(random(width), random(height), random(100, 255)));
+        }
+    }
+
+    function draw() {
+        background(0, 10);
+        for (let flame of flames) {
+            flame.update();
+            flame.show();
+        }
+    }
+
+    class Flame {
+        constructor(x, y, hue) {
+            this.x = x;
+            this.y = y;
+            this.diameter = random(20, 70);
+            this.speedY = random(0.5, 2);
+            this.speedX = random(-1, 1);
+            this.color = color(hue, 100, 50, 100);
+            this.lifespan = 255;
+        }
+
+        update() {
+            this.x += this.speedX;
+            this.y -= this.speedY;
+            this.lifespan -= 2;
+            if (this.y < 0 || this.lifespan < 0) {
+                this.y = height;
+                this.x = random(width);
+                this.lifespan = 255;
+            }
+        }
+
+        show() {
+            noStroke();
+            fill(this.color);
+            ellipse(this.x, this.y, this.diameter);
+        }
+    }
+
+    function windowResized() {
+        resizeCanvas(windowWidth, windowHeight);
+    }
+</script>
+
+</body>
+</html>
