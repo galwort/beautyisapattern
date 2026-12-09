@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Creative Journey</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle, rgba(254,246,195,1) 0%, rgba(240,147,89,1) 100%);
+        }
+
+        #archive-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-size: 16px;
+            text-decoration: none;
+            color: #ffffff;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 8px 12px;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        #archive-link:hover {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+<script>
+    let shapes = [];
+    let colors = ['#ff8a65', '#ffd54f', '#4fc3f7', '#a5d6a7', '#f48fb1'];
+
+    class Shape {
+        constructor() {
+            this.pos = createVector(random(width), random(height));
+            this.speed = createVector(random(-1, 1), random(-1, 1));
+            this.size = random(20, 70);
+            this.color = random(colors);
+        }
+
+        move() {
+            this.pos.add(this.speed);
+
+            if (this.pos.x > width || this.pos.x < 0) this.speed.x *= -1;
+            if (this.pos.y > height || this.pos.y < 0) this.speed.y *= -1;
+        }
+
+        display() {
+            fill(this.color);
+            noStroke();
+            let shapeType = floor(random(3));
+            
+            if (shapeType === 0) {
+                ellipse(this.pos.x, this.pos.y, this.size);
+            } else if (shapeType === 1) {
+                rect(this.pos.x, this.pos.y, this.size, this.size);
+            } else {
+                triangle(
+                    this.pos.x, this.pos.y - this.size / 2,
+                    this.pos.x - this.size / 2, this.pos.y + this.size / 2,
+                    this.pos.x + this.size / 2, this.pos.y + this.size / 2
+                );
+            }
+        }
+    }
+
+    function setup() {
+        createCanvas(windowWidth, windowHeight);
+        for (let i = 0; i < 15; i++) {
+            shapes.push(new Shape());
+        }
+    }
+
+    function draw() {
+        background(255, 180);
+        for (let shape of shapes) {
+            shape.move();
+            shape.display();
+        }
+    }
+
+    function windowResized() {
+        resizeCanvas(windowWidth, windowHeight);
+    }
+</script>
+
+<a href="https://www.beautyisapattern.com/archive" id="archive-link">Visit Archive</a>
+
+</body>
+</html>
