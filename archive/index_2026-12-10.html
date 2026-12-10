@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plans in Pencil</title>
+    <link rel="icon" type="image/x-icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body, html {
+            margin: 0;
+            overflow: hidden;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        a {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #333;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.3s;
+        }
+        a:hover {
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let eraserPos;
+        let lines = [];
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            generatePencilSketch();
+            eraserPos = createVector(-100, height / 2); // Starting off-screen
+        }
+
+        function generatePencilSketch() {
+            for (let i = 0; i < 150; i++) {
+                let startX = random(width);
+                let startY = random(height);
+                let endX = startX + random(-50, 50);
+                let endY = startY + random(-50, 50);
+                let bright = random(100, 200);
+                lines.push({ startX, startY, endX, endY, col: bright });
+            }
+        }
+
+        function draw() {
+            background(244);
+
+            // Draw lines
+            strokeWeight(1);
+            for (let l of lines) {
+                stroke(50, l.col, l.col);
+                line(l.startX, l.startY, l.endX, l.endY);
+            }
+
+            // Animate eraser
+            drawEraser();
+
+            // "Erase" lines
+            lines = lines.filter(l => eraserPos.dist(createVector(l.endX, l.endY)) > 50);
+
+            if (lines.length === 0) {
+                generatePencilSketch();
+            }
+
+            eraserPos.x += 2; // Move the eraser
+            if (eraserPos.x > width + 50) {
+                eraserPos.x = -50; // Reset to the left once it goes out of the screen
+            }
+        }
+
+        function drawEraser() {
+            fill(255);
+            noStroke();
+            ellipse(eraserPos.x, eraserPos.y, 100, 25); // Eraser shape
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            lines = [];
+            generatePencilSketch();
+        }
+    </script>
+    <a href="https://www.beautyisapattern.com/archive" target="_blank">Visit Archive</a>
+</body>
+</html>

@@ -3,98 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Creative Journey</title>
-    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <title>Plans in Pencil</title>
+    <link rel="icon" type="image/x-icon" href="https://www.beautyisapattern.com/favicon.ico">
     <style>
-        body {
+        body, html {
             margin: 0;
             overflow: hidden;
+            background-color: #f4f4f9;
             display: flex;
             justify-content: center;
             align-items: center;
-            background: radial-gradient(circle, rgba(254,246,195,1) 0%, rgba(240,147,89,1) 100%);
+            height: 100vh;
         }
-
-        #archive-link {
+        a {
             position: absolute;
             bottom: 20px;
             right: 20px;
-            font-size: 16px;
+            color: #333;
             text-decoration: none;
-            color: #ffffff;
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: 8px 12px;
-            border-radius: 5px;
-            transition: background-color 0.3s;
+            font-size: 14px;
+            transition: color 0.3s;
         }
-
-        #archive-link:hover {
-            background-color: rgba(0, 0, 0, 0.7);
+        a:hover {
+            color: #555;
         }
     </style>
 </head>
 <body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let eraserPos;
+        let lines = [];
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
-<script>
-    let shapes = [];
-    let colors = ['#ff8a65', '#ffd54f', '#4fc3f7', '#a5d6a7', '#f48fb1'];
-
-    class Shape {
-        constructor() {
-            this.pos = createVector(random(width), random(height));
-            this.speed = createVector(random(-1, 1), random(-1, 1));
-            this.size = random(20, 70);
-            this.color = random(colors);
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            generatePencilSketch();
+            eraserPos = createVector(-100, height / 2); // Starting off-screen
         }
 
-        move() {
-            this.pos.add(this.speed);
-
-            if (this.pos.x > width || this.pos.x < 0) this.speed.x *= -1;
-            if (this.pos.y > height || this.pos.y < 0) this.speed.y *= -1;
-        }
-
-        display() {
-            fill(this.color);
-            noStroke();
-            let shapeType = floor(random(3));
-            
-            if (shapeType === 0) {
-                ellipse(this.pos.x, this.pos.y, this.size);
-            } else if (shapeType === 1) {
-                rect(this.pos.x, this.pos.y, this.size, this.size);
-            } else {
-                triangle(
-                    this.pos.x, this.pos.y - this.size / 2,
-                    this.pos.x - this.size / 2, this.pos.y + this.size / 2,
-                    this.pos.x + this.size / 2, this.pos.y + this.size / 2
-                );
+        function generatePencilSketch() {
+            for (let i = 0; i < 150; i++) {
+                let startX = random(width);
+                let startY = random(height);
+                let endX = startX + random(-50, 50);
+                let endY = startY + random(-50, 50);
+                let bright = random(100, 200);
+                lines.push({ startX, startY, endX, endY, col: bright });
             }
         }
-    }
 
-    function setup() {
-        createCanvas(windowWidth, windowHeight);
-        for (let i = 0; i < 15; i++) {
-            shapes.push(new Shape());
+        function draw() {
+            background(244);
+
+            // Draw lines
+            strokeWeight(1);
+            for (let l of lines) {
+                stroke(50, l.col, l.col);
+                line(l.startX, l.startY, l.endX, l.endY);
+            }
+
+            // Animate eraser
+            drawEraser();
+
+            // "Erase" lines
+            lines = lines.filter(l => eraserPos.dist(createVector(l.endX, l.endY)) > 50);
+
+            if (lines.length === 0) {
+                generatePencilSketch();
+            }
+
+            eraserPos.x += 2; // Move the eraser
+            if (eraserPos.x > width + 50) {
+                eraserPos.x = -50; // Reset to the left once it goes out of the screen
+            }
         }
-    }
 
-    function draw() {
-        background(255, 180);
-        for (let shape of shapes) {
-            shape.move();
-            shape.display();
+        function drawEraser() {
+            fill(255);
+            noStroke();
+            ellipse(eraserPos.x, eraserPos.y, 100, 25); // Eraser shape
         }
-    }
 
-    function windowResized() {
-        resizeCanvas(windowWidth, windowHeight);
-    }
-</script>
-
-<a href="https://www.beautyisapattern.com/archive" id="archive-link">Visit Archive</a>
-
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            lines = [];
+            generatePencilSketch();
+        }
+    </script>
+    <a href="https://www.beautyisapattern.com/archive" target="_blank">Visit Archive</a>
 </body>
 </html>
