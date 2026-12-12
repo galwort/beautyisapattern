@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindful Blossoms</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #34495e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+        a {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            color: #ecf0f1;
+            text-decoration: none;
+            font-size: 12px;
+            background-color: rgba(44, 62, 80, 0.7);
+            padding: 6px 12px;
+            border-radius: 4px;
+            transition: background-color 0.3s ease;
+        }
+        a:hover {
+            background-color: rgba(236, 240, 241, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <script>
+        let flowers = [];
+        let maxFlowers = 300;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < maxFlowers; i++) {
+                flowers.push(new Flower(random(width), random(height)));
+            }
+        }
+
+        function draw() {
+            background(52, 73, 94, 25);
+
+            flowers.forEach(flower => {
+                flower.update();
+                flower.display();
+            });
+        }
+
+        class Flower {
+            constructor(x, y) {
+                this.origin = createVector(x, y);
+                this.radius = random(2, 8);
+                this.angle = random(TWO_PI);
+                this.rotationSpeed = random(0.005, 0.02);
+                this.alpha = random(180, 255);
+            }
+
+            update() {
+                this.angle += this.rotationSpeed;
+                this.alpha *= 0.98;
+                if (this.alpha < 2) this.alpha = random(180, 255);
+            }
+
+            display() {
+                push();
+                translate(this.origin.x, this.origin.y);
+                rotate(this.angle);
+                noStroke();
+                fill(200, 50, 150, this.alpha);
+                ellipse(0, this.radius * 8, this.radius, this.radius * 2);
+                ellipse(0, this.radius * -8, this.radius, this.radius * 2);
+                pop();
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+
+    <a href="https://www.beautyisapattern.com/archive">Visit the Archive</a>
+</body>
+</html>
