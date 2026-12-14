@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Kindness</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0c1e39;
+        }
+
+        #archive-link {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: white;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let bubbles = [];
+        let numOfBubbles = 80;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < numOfBubbles; i++) {
+                let x = random(width);
+                let y = random(height);
+                let dia = random(20, 80);
+                let speed = random(0.2, 2);
+                let col = color(random(50, 200), random(100, 255), random(150, 255), 150);
+                bubbles.push({x, y, dia, speed, col});
+            }
+            noStroke();
+            frameRate(60);
+        }
+
+        function draw() {
+            clear();
+
+            for (let i = 0; i < bubbles.length; i++) {
+                let b = bubbles[i];
+                let wave = sin(TWO_PI * (frameCount * b.speed) / 500);
+                fill(b.col);
+                ellipse(b.x, b.y + wave * 50, b.dia, b.dia);
+
+                b.y -= b.speed;
+                if (b.y < -b.dia) {
+                    b.y = height + b.dia;
+                    b.x = random(width);
+                }
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+
+    <a id="archive-link" href="https://www.beautyisapattern.com/archive">Explore Archive</a>
+</body>
+</html>
