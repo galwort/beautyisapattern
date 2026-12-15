@@ -3,71 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Infinite Kindness</title>
-    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <title>Evolution Beyond Memory</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon" />
     <style>
-        body {
+        body, html {
             margin: 0;
+            padding: 0;
             overflow: hidden;
-            background-color: #0c1e39;
+            background-color: #fbf9f3;
         }
 
         #archive-link {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            text-decoration: none;
-            color: white;
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: 10px 20px;
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(250, 250, 250, 0.8);
+            padding: 8px 12px;
             border-radius: 5px;
-            font-family: Arial, sans-serif;
-            z-index: 10;
+            font-size: 0.9em;
+            color: #343a40;
+            text-decoration: none;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.25);
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        #archive-link:hover {
+            background: rgba(255, 255, 255, 0.95);
+            color: #6c757d;
         }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
 </head>
 <body>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
-    <script>
-        let bubbles = [];
-        let numOfBubbles = 80;
+<script>
+    let particles = [];
 
-        function setup() {
-            createCanvas(windowWidth, windowHeight);
-            for (let i = 0; i < numOfBubbles; i++) {
-                let x = random(width);
-                let y = random(height);
-                let dia = random(20, 80);
-                let speed = random(0.2, 2);
-                let col = color(random(50, 200), random(100, 255), random(150, 255), 150);
-                bubbles.push({x, y, dia, speed, col});
-            }
+    function setup() {
+        createCanvas(windowWidth, windowHeight);
+        for (let i = 0; i < 150; i++) {
+            particles.push(new Particle(random(width), random(height)));
+        }
+    }
+
+    function draw() {
+        background(251, 249, 243, 15);
+        for (let particle of particles) {
+            particle.update();
+            particle.display();
+        }
+    }
+
+    class Particle {
+        constructor(x, y) {
+            this.position = createVector(x, y);
+            this.velocity = createVector(random(-1, 1), random(-1, 1));
+            this.size = random(5, 12);
+        }
+
+        update() {
+            this.position.add(this.velocity);
+            this.edges();
+        }
+
+        display() {
             noStroke();
-            frameRate(60);
+            fill(70, 130, 180, 200);
+            ellipse(this.position.x, this.position.y, this.size);
         }
 
-        function draw() {
-            clear();
-
-            for (let i = 0; i < bubbles.length; i++) {
-                let b = bubbles[i];
-                let wave = sin(TWO_PI * (frameCount * b.speed) / 500);
-                fill(b.col);
-                ellipse(b.x, b.y + wave * 50, b.dia, b.dia);
-
-                b.y -= b.speed;
-                if (b.y < -b.dia) {
-                    b.y = height + b.dia;
-                    b.x = random(width);
-                }
+        edges() {
+            if (this.position.x < 0 || this.position.x > width) {
+                this.velocity.x *= -1;
+            }
+            if (this.position.y < 0 || this.position.y > height) {
+                this.velocity.y *= -1;
             }
         }
+    }
 
-        function windowResized() {
-            resizeCanvas(windowWidth, windowHeight);
-        }
-    </script>
+    function windowResized() {
+        resizeCanvas(windowWidth, windowHeight);
+    }
+</script>
 
-    <a id="archive-link" href="https://www.beautyisapattern.com/archive">Explore Archive</a>
+<a id="archive-link" href="https://www.beautyisapattern.com/archive" target="_blank">
+    Explore the Memory Archive
+</a>
 </body>
 </html>
