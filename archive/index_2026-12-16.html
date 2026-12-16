@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflections and Shadows</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            overflow: hidden;
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #archive-link {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            color: #333;
+            text-decoration: underline;
+            font-size: 0.8em;
+        }
+        #archive-link:hover {
+            color: #111;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        let innerCircle = 0;
+        let outerCircle = 0;
+        let size = 150;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            noFill();
+            strokeWeight(1.5);
+        }
+
+        function draw() {
+            background(240);  
+            translate(width / 2, height / 2);
+
+            // Superior Man: Inner Reflecting Circle 
+            for (let i = 0; i < 5; i++) {
+                stroke(40, 167, 69, 180 - i * 30);
+                ellipse(cos(innerCircle + i * 0.5) * size * 0.7, sin(innerCircle + i * 0.5) * size * 0.7, size - i * 15);
+            }
+
+            // Inferior Man: Outer Distorting Waves
+            for (let i = 0; i < 5; i++) {
+                stroke(220, 53, 69, 180 - i * 25);
+                ellipse(cos(outerCircle + i * 0.5) * size * 2.1, sin(outerCircle + i * 0.7) * size * 2.1, size * 2);
+            }
+
+            // Dynamic tension lines
+            for (let i = -1; i <= 1; i += 2) {
+                stroke(0, 150, 255, 120);
+                line(
+                    cos(innerCircle) * size * 0.7,
+                    sin(innerCircle) * size * 0.7,
+                    cos(outerCircle * i) * size * 2.1,
+                    sin(outerCircle * i) * size * 2.1
+                );
+            }
+
+            innerCircle += 0.02;
+            outerCircle -= 0.015;
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</head>
+<body>
+    <a id="archive-link" href="https://www.beautyisapattern.com/archive">Explore Patterns Archive</a>
+</body>
+</html>
