@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Truth Unveiled</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.5.0/lib/p5.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #1b1f24;
+        }
+        #link {
+            position: absolute;
+            bottom: 20px;
+            text-align: center;
+            width: 100%;
+            color: #61dafb;
+            font-family: 'Arial', sans-serif;
+            font-size: 1rem;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <a id="link" href="https://www.beautyisapattern.com/archive" target="_blank">Explore the Archive</a>
+    </div>
+
+    <script>
+        let particles = [];
+        let gravity;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            gravity = createVector(0, 0.05);
+            for (let i = 0; i < 200; i++) {
+                particles.push(new Particle(random(width), random(-50, -windowHeight)));
+            }
+        }
+
+        function draw() {
+            background(27, 31, 36, 50);  // Dark theme with a blur trail effect
+            for (const p of particles) {
+                p.applyForce(gravity);
+                p.update();
+                p.display();
+                p.edges();
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.vel = createVector(0, random(0.5, 2));
+                this.acc = createVector();
+                this.size = random(4, 8);
+            }
+
+            applyForce(force) {
+                this.acc.add(force);
+            }
+
+            update() {
+                this.vel.add(this.acc);
+                this.pos.add(this.vel);
+                this.acc.mult(0);
+            }
+
+            display() {
+                noStroke();
+                fill(135, 206, 250, 200);
+                ellipse(this.pos.x, this.pos.y, this.size);
+            }
+
+            edges() {
+                if (this.pos.y > height) {
+                    this.pos.y = random(-50, -windowHeight);
+                    this.vel.y = random(0.5, 2);
+                }
+                if (this.pos.x > width || this.pos.x < 0) {
+                    this.pos.x = random(width);
+                }
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>
