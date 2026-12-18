@@ -3,86 +3,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Truth Unveiled</title>
-    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico">
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.5.0/lib/p5.min.js"></script>
+    <title>Reflections of the Self</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
     <style>
         body {
+            background-color: #eef2f3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
             margin: 0;
             overflow: hidden;
-            background-color: #1b1f24;
         }
-        #link {
+        #archive-link {
             position: absolute;
             bottom: 20px;
-            text-align: center;
-            width: 100%;
-            color: #61dafb;
-            font-family: 'Arial', sans-serif;
-            font-size: 1rem;
+            right: 20px;
             text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        #archive-link:hover {
+            background-color: #ddd;
         }
     </style>
 </head>
 <body>
-    <div>
-        <a id="link" href="https://www.beautyisapattern.com/archive" target="_blank">Explore the Archive</a>
-    </div>
-
     <script>
         let particles = [];
-        let gravity;
 
         function setup() {
             createCanvas(windowWidth, windowHeight);
-            gravity = createVector(0, 0.05);
-            for (let i = 0; i < 200; i++) {
-                particles.push(new Particle(random(width), random(-50, -windowHeight)));
+            for (let i = 0; i < 50; i++) {
+                particles.push(new Particle(random(width), random(height)));
             }
         }
 
         function draw() {
-            background(27, 31, 36, 50);  // Dark theme with a blur trail effect
-            for (const p of particles) {
-                p.applyForce(gravity);
-                p.update();
-                p.display();
-                p.edges();
+            background(238, 242, 243, 175);
+            for (let particle of particles) {
+                particle.update();
+                particle.show();
             }
         }
 
         class Particle {
             constructor(x, y) {
                 this.pos = createVector(x, y);
-                this.vel = createVector(0, random(0.5, 2));
-                this.acc = createVector();
-                this.size = random(4, 8);
+                this.vel = p5.Vector.random2D();
+                this.acc = createVector(0, 0);
+                this.r = random(3, 6);
+                this.alpha = random(200, 255);
+            }
+
+            update() {
+                this.edges();
+                this.vel.add(this.acc);
+                this.vel.limit(2);
+                this.pos.add(this.vel);
+                this.acc.mult(0);
             }
 
             applyForce(force) {
                 this.acc.add(force);
             }
 
-            update() {
-                this.vel.add(this.acc);
-                this.pos.add(this.vel);
-                this.acc.mult(0);
-            }
-
-            display() {
-                noStroke();
-                fill(135, 206, 250, 200);
-                ellipse(this.pos.x, this.pos.y, this.size);
-            }
-
             edges() {
-                if (this.pos.y > height) {
-                    this.pos.y = random(-50, -windowHeight);
-                    this.vel.y = random(0.5, 2);
-                }
                 if (this.pos.x > width || this.pos.x < 0) {
-                    this.pos.x = random(width);
+                    this.vel.x *= -1;
                 }
+                if (this.pos.y > height || this.pos.y < 0) {
+                    this.vel.y *= -1;
+                }
+            }
+
+            show() {
+                noStroke();
+                fill(50, 100, 250, this.alpha);
+                ellipse(this.pos.x, this.pos.y, this.r * 2);
             }
         }
 
@@ -90,5 +93,6 @@
             resizeCanvas(windowWidth, windowHeight);
         }
     </script>
+    <a id="archive-link" href="https://www.beautyisapattern.com/archive">Explore the Archive</a>
 </body>
 </html>

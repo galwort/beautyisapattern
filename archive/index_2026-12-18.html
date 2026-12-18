@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflections of the Self</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            background-color: #eef2f3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #archive-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        #archive-link:hover {
+            background-color: #ddd;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        let particles = [];
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < 50; i++) {
+                particles.push(new Particle(random(width), random(height)));
+            }
+        }
+
+        function draw() {
+            background(238, 242, 243, 175);
+            for (let particle of particles) {
+                particle.update();
+                particle.show();
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.vel = p5.Vector.random2D();
+                this.acc = createVector(0, 0);
+                this.r = random(3, 6);
+                this.alpha = random(200, 255);
+            }
+
+            update() {
+                this.edges();
+                this.vel.add(this.acc);
+                this.vel.limit(2);
+                this.pos.add(this.vel);
+                this.acc.mult(0);
+            }
+
+            applyForce(force) {
+                this.acc.add(force);
+            }
+
+            edges() {
+                if (this.pos.x > width || this.pos.x < 0) {
+                    this.vel.x *= -1;
+                }
+                if (this.pos.y > height || this.pos.y < 0) {
+                    this.vel.y *= -1;
+                }
+            }
+
+            show() {
+                noStroke();
+                fill(50, 100, 250, this.alpha);
+                ellipse(this.pos.x, this.pos.y, this.r * 2);
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+    <a id="archive-link" href="https://www.beautyisapattern.com/archive">Explore the Archive</a>
+</body>
+</html>
