@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harmony in Diversity</title>
+    <link rel="icon" href="https://www.beautyisapattern.com/favicon.ico" type="image/x-icon">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #f3f3f3;
+        }
+
+        #archive-link {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #333;
+            font-size: 14px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 5px 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        #archive-link:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+    </style>
+</head>
+<body>
+    <script>
+        let particles = [];
+        const particleCount = 120;
+        
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle(random(width), random(height)));
+            }
+        }
+
+        function draw() {
+            background(243, 243, 243);
+            for (let particle of particles) {
+                particle.edges();
+                particle.update();
+                particle.display();
+                particle.connect(particles);
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.vel = createVector(random(-1, 1), random(-1, 1));
+                this.acc = createVector(0, 0);
+                this.maxSpeed = 2;
+                this.radius = 5;
+            }
+
+            edges() {
+                if (this.pos.x > width || this.pos.x < 0) {
+                    this.vel.x *= -1;
+                }
+                if (this.pos.y > height || this.pos.y < 0) {
+                    this.vel.y *= -1;
+                }
+            }
+
+            update() {
+                this.vel.add(this.acc);
+                this.vel.limit(this.maxSpeed);
+                this.pos.add(this.vel);
+                this.acc.mult(0);
+            }
+
+            display() {
+                noStroke();
+                fill(0, 100, 200, 150);
+                ellipse(this.pos.x, this.pos.y, this.radius * 2);
+            }
+
+            connect(particles) {
+                particles.forEach(other => {
+                    let distance = dist(this.pos.x, this.pos.y, other.pos.x, other.pos.y);
+                    if (distance < 80) {
+                        stroke(0, 100, 200, map(distance, 80, 0, 0, 150));
+                        line(this.pos.x, this.pos.y, other.pos.x, other.pos.y);
+                    }
+                });
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+
+    <a id="archive-link" href="https://www.beautyisapattern.com/archive" target="_blank">Explore More Patterns</a>
+</body>
+</html>
