@@ -63,50 +63,54 @@ def refresh(myTimer: func.TimerRequest) -> None:
 
     conversation = [{"role": "user", "content": user_input}]
 
-    completion1 = client.beta.chat.completions.parse(
-        model="gpt-4o-2024-08-06",
-        messages=conversation,
-        response_format=indexHTML,
-        temperature=1,
+    completion1 = client.responses.parse(
+        model="gpt-6.3-astra",
+        reasoning={"effort": "max"},
+        store=False,
+        input=conversation,
+        text_format=indexHTML,
     )
 
-    code1 = completion1.choices[0].message.parsed.code
+    code1 = completion1.output_parsed.code
     conversation.append({"role": "assistant", "content": code1})
     conversation.append({"role": "user", "content": "You can do better."})
 
-    completion2 = client.beta.chat.completions.parse(
-        model="gpt-4o-2024-08-06",
-        messages=conversation,
-        response_format=indexHTML,
-        temperature=1,
+    completion2 = client.responses.parse(
+        model="gpt-6.3-astra",
+        reasoning={"effort": "max"},
+        store=False,
+        input=conversation,
+        text_format=indexHTML,
     )
 
-    code2 = completion2.choices[0].message.parsed.code
+    code2 = completion2.output_parsed.code
 
     quote_input = (
         "Please respond with one emoji that would best represent the following quote: "
         f'"{quote}"'
     )
 
-    completion_icon = client.beta.chat.completions.parse(
-        model="gpt-4o-2024-08-06",
-        messages=[{"role": "user", "content": quote_input}],
-        response_format=IconHTML,
-        temperature=1,
+    completion_icon = client.responses.parse(
+        model="gpt-6.3-astra",
+        reasoning={"effort": "max"},
+        store=False,
+        input=[{"role": "user", "content": quote_input}],
+        text_format=IconHTML,
     )
 
-    icon = completion_icon.choices[0].message.parsed.icon
+    icon = completion_icon.output_parsed.icon
 
     svg_input = f"Please write SVG code for a {icon} icon."
 
-    completion_svg = client.beta.chat.completions.parse(
-        model="gpt-4o-2024-08-06",
-        messages=[{"role": "user", "content": svg_input}],
-        response_format=SvgCode,
-        temperature=1,
+    completion_svg = client.responses.parse(
+        model="gpt-6.3-astra",
+        reasoning={"effort": "max"},
+        store=False,
+        input=[{"role": "user", "content": svg_input}],
+        text_format=SvgCode,
     )
 
-    svg = completion_svg.choices[0].message.parsed.svg
+    svg = completion_svg.output_parsed.svg
 
     png_data = svg2png(bytestring=svg.encode("utf-8"))
 
