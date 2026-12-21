@@ -1,10 +1,10 @@
 import azure.functions as func
+import azure.durable_functions as df
 
 from PIL import Image
 from base64 import b64decode, b64encode
-from concurrent.futures import ThreadPoolExecutor
 from cairosvg import svg2png
-from datetime import datetime
+from datetime import datetime, timezone
 from io import BytesIO
 from openai import OpenAI
 from os import getenv
@@ -26,8 +26,8 @@ class IconHTML(BaseModel):
     icon: str
 
 
-app = func.FunctionApp()
-client = OpenAI(timeout=250.0, max_retries=0)
+app = df.DFApp()
+client = OpenAI(timeout=540.0, max_retries=0)
 log = getLogger(__name__)
 HTTP_TIMEOUT = (5, 10)
 
@@ -48,30 +48,64 @@ def generate(stage, conversation, schema):
     return result
 
 
-
 @app.timer_trigger(
     schedule="0 0 3 * * *",
     arg_name="myTimer",
     run_on_startup=False,
     use_monitor=False,
 )
-def refresh(myTimer: func.TimerRequest) -> None:
-    github_token = getenv("GITHUB_TOKEN")
-    headers = {"Authorization": f"Bearer {github_token}"}
-    repo_owner = "galwort"
-    repo_name = "beautyisapattern"
-    base_url = f"https://api.github.com/repos/{repo_owner}/{repo_name}"
-    current_date = datetime.now().strftime("%Y-%m-%d")
-    archive_path = f"archive/index_{current_date}.html"
+@app.durable_client_input(client_name="durable")
+async def refresh(myTimer: func.TimerRequest, durable: df.DurableOrchestrationClient) -> None:
+    day = datetime.now(timezone.utc).date().isoformat()
+    instance = await durable.start_new("refresh_artwork", None, day)
+    log.info("Art refresh: started %s for %s", instance, day)
 
+
+@app.orchestration_trigger(context_name="context")
+def refresh_artwork(context: df.DurableOrchestrationContext):
+    day = context.get_input()
+    quote_data = yield context.call_activity("load_art_quote", None)
+    quote = quote_data["quote"]
+    draft, icon = yield context.task_all([
+        context.call_activity("generate_artwork_step", {"stage": "draft", "quote": quote}),
+        context.call_activity("generate_artwork_step", {"stage": "emoji", "quote": quote}),
+    ])
+    code, svg = yield context.task_all([
+        context.call_activity(
+            "generate_artwork_step", {"stage": "revision", "quote": quote, "draft": draft}
+        ),
+        context.call_activity("generate_artwork_step", {"stage": "svg", "icon": icon}),
+    ])
+    return (yield context.call_activity("publish_artwork", {
+        "day": day, "code": code, "svg": svg, **quote_data,
+    }))
+
+
+@app.activity_trigger(input_name="unused")
+def load_art_quote(unused):
     log.info("Art refresh: fetching quote")
     quote_response = get(
         "https://api.quotable.kurokeita.dev/api/quotes/random", timeout=HTTP_TIMEOUT
     )
     quote_response.raise_for_status()
     data = quote_response.json()["quote"]
-    quote = data["content"]
-    author = data["author"]["name"]
+    return {"quote": data["content"], "author": data["author"]["name"]}
+
+
+@app.activity_trigger(input_name="step")
+def generate_artwork_step(step):
+    stage = step["stage"]
+    if stage == "svg":
+        svg_input = f"Please write SVG code for a {step['icon']} icon."
+        return generate("SVG icon", [{"role": "user", "content": svg_input}], SvgCode).svg
+
+    quote = step["quote"]
+    if stage == "emoji":
+        quote_input = (
+            "Please respond with one emoji that would best represent the following quote: "
+            f'"{quote}"'
+        )
+        return generate("emoji", [{"role": "user", "content": quote_input}], IconHTML).icon
 
     user_input = (
         "Please create an HTML file using p5, "
@@ -87,30 +121,26 @@ def refresh(myTimer: func.TimerRequest) -> None:
         "the archive at https://www.beautyisapattern.com/archive"
     )
 
-    def generate_art():
-        conversation = [{"role": "user", "content": user_input}]
-        draft = generate("art draft", conversation, indexHTML).code
+    conversation = [{"role": "user", "content": user_input}]
+    if stage == "draft":
+        return generate("art draft", conversation, indexHTML).code
+    if stage == "revision":
         conversation.extend([
-            {"role": "assistant", "content": draft},
+            {"role": "assistant", "content": step["draft"]},
             {"role": "user", "content": "You can do better."},
         ])
         return generate("art revision", conversation, indexHTML).code
+    raise ValueError(f"Unknown art step: {stage}")
 
-    def generate_icon():
-        quote_input = (
-            "Please respond with one emoji that would best represent the following quote: "
-            f'"{quote}"'
-        )
-        icon = generate("emoji", [{"role": "user", "content": quote_input}], IconHTML).icon
-        svg_input = f"Please write SVG code for a {icon} icon."
-        return generate("SVG icon", [{"role": "user", "content": svg_input}], SvgCode).svg
 
-    # Each chain depends on the quote, but not on the other chain.
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        artwork = executor.submit(generate_art)
-        favicon = executor.submit(generate_icon)
-        code2 = artwork.result()
-        svg = favicon.result()
+@app.activity_trigger(input_name="art")
+def publish_artwork(art):
+    github_token = getenv("GITHUB_TOKEN")
+    headers = {"Authorization": f"Bearer {github_token}"}
+    base_url = "https://api.github.com/repos/galwort/beautyisapattern"
+    current_date = art["day"]
+    archive_path = f"archive/index_{current_date}.html"
+    quote, author, code2, svg = (art[k] for k in ("quote", "author", "code", "svg"))
 
     log.info("Art refresh: rendering icon and publishing")
     png_data = svg2png(bytestring=svg.encode("utf-8"))
@@ -229,3 +259,4 @@ def refresh(myTimer: func.TimerRequest) -> None:
     update_response = patch(update_ref_url, json=ref_data, headers=headers, timeout=HTTP_TIMEOUT)
     update_response.raise_for_status()
     log.info("Art refresh: published %s at %s", current_date, new_commit_sha)
+    return new_commit_sha
