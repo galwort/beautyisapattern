@@ -2,11 +2,14 @@ import azure.functions as func
 
 from PIL import Image
 from base64 import b64decode, b64encode
+from concurrent.futures import ThreadPoolExecutor
 from cairosvg import svg2png
 from datetime import datetime
 from io import BytesIO
 from openai import OpenAI
 from os import getenv
+from logging import getLogger
+from time import monotonic
 from pydantic import BaseModel
 from requests import get, post, patch
 
@@ -24,7 +27,26 @@ class IconHTML(BaseModel):
 
 
 app = func.FunctionApp()
-client = OpenAI()
+client = OpenAI(timeout=250.0, max_retries=0)
+log = getLogger(__name__)
+HTTP_TIMEOUT = (5, 10)
+
+
+def generate(stage, conversation, schema):
+    started = monotonic()
+    log.info("Art refresh: starting %s", stage)
+    result = client.responses.parse(
+        model="gpt-6.3-astra",
+        reasoning={"effort": "max"},
+        store=False,
+        input=conversation,
+        text_format=schema,
+    ).output_parsed
+    if result is None:
+        raise ValueError(f"No structured output for {stage}")
+    log.info("Art refresh: %s finished in %.1fs", stage, monotonic() - started)
+    return result
+
 
 
 @app.timer_trigger(
@@ -42,10 +64,14 @@ def refresh(myTimer: func.TimerRequest) -> None:
     current_date = datetime.now().strftime("%Y-%m-%d")
     archive_path = f"archive/index_{current_date}.html"
 
-    quote_response = get("https://api.quotable.io/random", verify=False)
-    data = quote_response.json()
+    log.info("Art refresh: fetching quote")
+    quote_response = get(
+        "https://api.quotable.kurokeita.dev/api/quotes/random", timeout=HTTP_TIMEOUT
+    )
+    quote_response.raise_for_status()
+    data = quote_response.json()["quote"]
     quote = data["content"]
-    author = data["author"]
+    author = data["author"]["name"]
 
     user_input = (
         "Please create an HTML file using p5, "
@@ -61,57 +87,32 @@ def refresh(myTimer: func.TimerRequest) -> None:
         "the archive at https://www.beautyisapattern.com/archive"
     )
 
-    conversation = [{"role": "user", "content": user_input}]
+    def generate_art():
+        conversation = [{"role": "user", "content": user_input}]
+        draft = generate("art draft", conversation, indexHTML).code
+        conversation.extend([
+            {"role": "assistant", "content": draft},
+            {"role": "user", "content": "You can do better."},
+        ])
+        return generate("art revision", conversation, indexHTML).code
 
-    completion1 = client.responses.parse(
-        model="gpt-6.3-astra",
-        reasoning={"effort": "max"},
-        store=False,
-        input=conversation,
-        text_format=indexHTML,
-    )
+    def generate_icon():
+        quote_input = (
+            "Please respond with one emoji that would best represent the following quote: "
+            f'"{quote}"'
+        )
+        icon = generate("emoji", [{"role": "user", "content": quote_input}], IconHTML).icon
+        svg_input = f"Please write SVG code for a {icon} icon."
+        return generate("SVG icon", [{"role": "user", "content": svg_input}], SvgCode).svg
 
-    code1 = completion1.output_parsed.code
-    conversation.append({"role": "assistant", "content": code1})
-    conversation.append({"role": "user", "content": "You can do better."})
+    # Each chain depends on the quote, but not on the other chain.
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        artwork = executor.submit(generate_art)
+        favicon = executor.submit(generate_icon)
+        code2 = artwork.result()
+        svg = favicon.result()
 
-    completion2 = client.responses.parse(
-        model="gpt-6.3-astra",
-        reasoning={"effort": "max"},
-        store=False,
-        input=conversation,
-        text_format=indexHTML,
-    )
-
-    code2 = completion2.output_parsed.code
-
-    quote_input = (
-        "Please respond with one emoji that would best represent the following quote: "
-        f'"{quote}"'
-    )
-
-    completion_icon = client.responses.parse(
-        model="gpt-6.3-astra",
-        reasoning={"effort": "max"},
-        store=False,
-        input=[{"role": "user", "content": quote_input}],
-        text_format=IconHTML,
-    )
-
-    icon = completion_icon.output_parsed.icon
-
-    svg_input = f"Please write SVG code for a {icon} icon."
-
-    completion_svg = client.responses.parse(
-        model="gpt-6.3-astra",
-        reasoning={"effort": "max"},
-        store=False,
-        input=[{"role": "user", "content": svg_input}],
-        text_format=SvgCode,
-    )
-
-    svg = completion_svg.output_parsed.svg
-
+    log.info("Art refresh: rendering icon and publishing")
     png_data = svg2png(bytestring=svg.encode("utf-8"))
 
     img = Image.open(BytesIO(png_data))
@@ -120,19 +121,19 @@ def refresh(myTimer: func.TimerRequest) -> None:
     ico_data = ico_buffer.getvalue()
 
     ref_url = f"{base_url}/git/ref/heads/main"
-    ref_response = get(ref_url, headers=headers)
+    ref_response = get(ref_url, headers=headers, timeout=HTTP_TIMEOUT)
     ref_response.raise_for_status()
     commit_sha = ref_response.json()["object"]["sha"]
 
     commit_url = f"{base_url}/git/commits/{commit_sha}"
-    commit_response = get(commit_url, headers=headers)
+    commit_response = get(commit_url, headers=headers, timeout=HTTP_TIMEOUT)
     commit_response.raise_for_status()
     tree_sha = commit_response.json()["tree"]["sha"]
 
     def create_blob(content):
         blob_url = f"{base_url}/git/blobs"
         blob_data = {"content": content, "encoding": "utf-8"}
-        blob_response = post(blob_url, json=blob_data, headers=headers)
+        blob_response = post(blob_url, json=blob_data, headers=headers, timeout=HTTP_TIMEOUT)
         blob_response.raise_for_status()
         return blob_response.json()["sha"]
 
@@ -142,21 +143,22 @@ def refresh(myTimer: func.TimerRequest) -> None:
             "content": b64encode(content).decode("utf-8"),
             "encoding": "base64",
         }
-        blob_response = post(blob_url, json=blob_data, headers=headers)
+        blob_response = post(blob_url, json=blob_data, headers=headers, timeout=HTTP_TIMEOUT)
         blob_response.raise_for_status()
         return blob_response.json()["sha"]
 
     index_blob_sha = create_blob(code2)
-    archive_blob_sha = create_blob(code2)
     favicon_blob_sha = create_blob_binary(ico_data)
 
     archive_csv_url = f"{base_url}/contents/archive.csv"
-    archive_csv_response = get(archive_csv_url, headers=headers)
+    archive_csv_response = get(archive_csv_url, headers=headers, timeout=HTTP_TIMEOUT)
 
+    csv_quote = " ".join(quote.splitlines()).replace('"', '""')
+    csv_author = " ".join(author.splitlines()).replace('"', '""')
+    new_row = f'"{current_date}","{csv_quote}","{csv_author}"'
     if archive_csv_response.status_code == 200:
         archive_csv_content_encoded = archive_csv_response.json()["content"]
         archive_csv_content = b64decode(archive_csv_content_encoded).decode("utf-8")
-        archive_csv_sha = archive_csv_response.json()["sha"]
 
         lines = archive_csv_content.splitlines()
         header = lines[0]
@@ -166,15 +168,12 @@ def refresh(myTimer: func.TimerRequest) -> None:
             line for line in data_lines if not line.startswith(f'"{current_date}"')
         ]
 
-        new_row = f'"{current_date}","{quote}","{author}"'
         updated_csv_content = (
             header + "\n" + new_row + "\n" + "\n".join(data_lines) + "\n"
         )
     elif archive_csv_response.status_code == 404:
         updated_csv_content = "Date,Quote,Author\n"
-        new_row = f'"{current_date}","{quote}","{author}"\n'
-        updated_csv_content += new_row
-        archive_csv_sha = None
+        updated_csv_content += new_row + "\n"
     else:
         archive_csv_response.raise_for_status()
 
@@ -194,7 +193,7 @@ def refresh(myTimer: func.TimerRequest) -> None:
                 "path": archive_path,
                 "mode": "100644",
                 "type": "blob",
-                "sha": archive_blob_sha,
+                "sha": index_blob_sha,
             },
             {
                 "path": "archive.csv",
@@ -210,7 +209,7 @@ def refresh(myTimer: func.TimerRequest) -> None:
             },
         ],
     }
-    tree_response = post(tree_url, json=tree_data, headers=headers)
+    tree_response = post(tree_url, json=tree_data, headers=headers, timeout=HTTP_TIMEOUT)
     tree_response.raise_for_status()
     new_tree_sha = tree_response.json()["sha"]
 
@@ -221,11 +220,12 @@ def refresh(myTimer: func.TimerRequest) -> None:
         "parents": [commit_sha],
     }
     new_commit_url = f"{base_url}/git/commits"
-    new_commit_response = post(new_commit_url, json=commit_data, headers=headers)
+    new_commit_response = post(new_commit_url, json=commit_data, headers=headers, timeout=HTTP_TIMEOUT)
     new_commit_response.raise_for_status()
     new_commit_sha = new_commit_response.json()["sha"]
 
     update_ref_url = f"{base_url}/git/refs/heads/main"
     ref_data = {"sha": new_commit_sha}
-    update_response = patch(update_ref_url, json=ref_data, headers=headers)
+    update_response = patch(update_ref_url, json=ref_data, headers=headers, timeout=HTTP_TIMEOUT)
     update_response.raise_for_status()
+    log.info("Art refresh: published %s at %s", current_date, new_commit_sha)
