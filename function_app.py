@@ -4,12 +4,11 @@ import azure.durable_functions as df
 from PIL import Image
 from base64 import b64decode, b64encode
 from cairosvg import svg2png
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from openai import OpenAI
 from os import getenv
 from logging import getLogger
-from time import monotonic
 from pydantic import BaseModel
 from requests import get, post, patch
 
@@ -27,25 +26,61 @@ class IconHTML(BaseModel):
 
 
 app = df.DFApp()
-client = OpenAI(timeout=540.0, max_retries=0)
+client = OpenAI(timeout=35.0, max_retries=0)
 log = getLogger(__name__)
 HTTP_TIMEOUT = (5, 10)
 
 
-def generate(stage, conversation, schema):
-    started = monotonic()
-    log.info("Art refresh: starting %s", stage)
-    result = client.responses.parse(
+def start_generation(stage, conversation, schema):
+    log.info("Art refresh: submitting %s", stage)
+    shape = schema.model_json_schema()
+    shape["additionalProperties"] = False
+    response = client.responses.create(
         model="gpt-6.3-astra",
         reasoning={"effort": "max"},
+        background=True,
         store=False,
         input=conversation,
-        text_format=schema,
-    ).output_parsed
-    if result is None:
-        raise ValueError(f"No structured output for {stage}")
-    log.info("Art refresh: %s finished in %.1fs", stage, monotonic() - started)
-    return result
+        text={"format": {
+            "type": "json_schema", "name": schema.__name__,
+            "strict": True, "schema": shape,
+        }},
+    )
+    return {"id": response.id, "field": next(iter(shape["properties"]))}
+
+
+@app.orchestration_trigger(context_name="context")
+def run_artwork_step(context: df.DurableOrchestrationContext):
+    step = context.get_input()
+    job = yield context.call_activity("generate_artwork_step", step)
+    expires = context.current_utc_datetime + timedelta(minutes=30)
+    poll = {**job, "stage": step["stage"]}
+    retry = df.RetryOptions(5000, 3)
+    while context.current_utc_datetime < expires:
+        result = yield context.call_activity_with_retry("read_artwork_step", retry, poll)
+        if result["status"] == "completed":
+            return result["value"]
+        if result["status"] not in ("queued", "in_progress"):
+            raise RuntimeError(f"Model stage {step['stage']} ended: {result['status']}")
+        yield context.create_timer(context.current_utc_datetime + timedelta(seconds=20))
+    yield context.call_activity("cancel_artwork_step", job["id"])
+    raise TimeoutError(f"Model stage {step['stage']} did not complete in 30 minutes")
+
+
+@app.activity_trigger(input_name="job")
+def read_artwork_step(job):
+    response = client.responses.retrieve(job["id"])
+    if response.status != "completed":
+        return {"status": response.status}
+    schema = {"code": indexHTML, "icon": IconHTML, "svg": SvgCode}[job["field"]]
+    parsed = schema.model_validate_json(response.output_text)
+    log.info("Art refresh: %s finished", job["stage"])
+    return {"status": "completed", "value": getattr(parsed, job["field"])}
+
+
+@app.activity_trigger(input_name="response_id")
+def cancel_artwork_step(response_id):
+    client.responses.cancel(response_id)
 
 
 @app.timer_trigger(
@@ -63,20 +98,20 @@ async def refresh(myTimer: func.TimerRequest, durable: df.DurableOrchestrationCl
 
 @app.orchestration_trigger(context_name="context")
 def refresh_artwork(context: df.DurableOrchestrationContext):
-    day = context.get_input()
+    day = date.fromisoformat(context.get_input()).isoformat()
     quote_data = yield context.call_activity("load_art_quote", None)
     quote = quote_data["quote"]
     draft, icon = yield context.task_all([
-        context.call_activity("generate_artwork_step", {"stage": "draft", "quote": quote}),
-        context.call_activity("generate_artwork_step", {"stage": "emoji", "quote": quote}),
+        context.call_sub_orchestrator("run_artwork_step", {"stage": "draft", "quote": quote}),
+        context.call_sub_orchestrator("run_artwork_step", {"stage": "emoji", "quote": quote}),
     ])
     code, svg = yield context.task_all([
-        context.call_activity(
-            "generate_artwork_step", {"stage": "revision", "quote": quote, "draft": draft}
+        context.call_sub_orchestrator(
+            "run_artwork_step", {"stage": "revision", "quote": quote, "draft": draft}
         ),
-        context.call_activity("generate_artwork_step", {"stage": "svg", "icon": icon}),
+        context.call_sub_orchestrator("run_artwork_step", {"stage": "svg", "icon": icon}),
     ])
-    return (yield context.call_activity("publish_artwork", {
+    return (yield context.call_activity_with_retry("publish_artwork", df.RetryOptions(3000, 3), {
         "day": day, "code": code, "svg": svg, **quote_data,
     }))
 
@@ -97,7 +132,7 @@ def generate_artwork_step(step):
     stage = step["stage"]
     if stage == "svg":
         svg_input = f"Please write SVG code for a {step['icon']} icon."
-        return generate("SVG icon", [{"role": "user", "content": svg_input}], SvgCode).svg
+        return start_generation(stage, [{"role": "user", "content": svg_input}], SvgCode)
 
     quote = step["quote"]
     if stage == "emoji":
@@ -105,7 +140,7 @@ def generate_artwork_step(step):
             "Please respond with one emoji that would best represent the following quote: "
             f'"{quote}"'
         )
-        return generate("emoji", [{"role": "user", "content": quote_input}], IconHTML).icon
+        return start_generation(stage, [{"role": "user", "content": quote_input}], IconHTML)
 
     user_input = (
         "Please create an HTML file using p5, "
@@ -123,13 +158,13 @@ def generate_artwork_step(step):
 
     conversation = [{"role": "user", "content": user_input}]
     if stage == "draft":
-        return generate("art draft", conversation, indexHTML).code
+        return start_generation(stage, conversation, indexHTML)
     if stage == "revision":
         conversation.extend([
             {"role": "assistant", "content": step["draft"]},
             {"role": "user", "content": "You can do better."},
         ])
-        return generate("art revision", conversation, indexHTML).code
+        return start_generation(stage, conversation, indexHTML)
     raise ValueError(f"Unknown art step: {stage}")
 
 
@@ -177,10 +212,7 @@ def publish_artwork(art):
         blob_response.raise_for_status()
         return blob_response.json()["sha"]
 
-    index_blob_sha = create_blob(code2)
-    favicon_blob_sha = create_blob_binary(ico_data)
-
-    archive_csv_url = f"{base_url}/contents/archive.csv"
+    archive_csv_url = f"{base_url}/contents/archive.csv?ref={commit_sha}"
     archive_csv_response = get(archive_csv_url, headers=headers, timeout=HTTP_TIMEOUT)
 
     csv_quote = " ".join(quote.splitlines()).replace('"', '""')
@@ -194,51 +226,33 @@ def publish_artwork(art):
         header = lines[0]
         data_lines = lines[1:]
 
-        data_lines = [
-            line for line in data_lines if not line.startswith(f'"{current_date}"')
-        ]
-
-        updated_csv_content = (
-            header + "\n" + new_row + "\n" + "\n".join(data_lines) + "\n"
-        )
+        if any(line.startswith(f'"{current_date}"') for line in data_lines):
+            log.info("Art refresh: %s is already published", current_date)
+            return commit_sha
+        newest_date = max((line[1:11] for line in data_lines if line.startswith('"')), default="")
+        data_lines.append(new_row)
+        data_lines.sort(key=lambda line: line[1:11], reverse=True)
+        updated_csv_content = header + "\n" + "\n".join(data_lines) + "\n"
     elif archive_csv_response.status_code == 404:
-        updated_csv_content = "Date,Quote,Author\n"
-        updated_csv_content += new_row + "\n"
+        newest_date = ""
+        updated_csv_content = "Date,Quote,Author\n" + new_row + "\n"
     else:
         archive_csv_response.raise_for_status()
 
+    index_blob_sha = create_blob(code2)
     archive_csv_blob_sha = create_blob(updated_csv_content)
+    entries = [
+        {"path": archive_path, "mode": "100644", "type": "blob", "sha": index_blob_sha},
+        {"path": "archive.csv", "mode": "100644", "type": "blob", "sha": archive_csv_blob_sha},
+    ]
+    if current_date >= newest_date:
+        entries.extend([
+            {"path": "index.html", "mode": "100644", "type": "blob", "sha": index_blob_sha},
+            {"path": "favicon.ico", "mode": "100644", "type": "blob", "sha": create_blob_binary(ico_data)},
+        ])
 
     tree_url = f"{base_url}/git/trees"
-    tree_data = {
-        "base_tree": tree_sha,
-        "tree": [
-            {
-                "path": "index.html",
-                "mode": "100644",
-                "type": "blob",
-                "sha": index_blob_sha,
-            },
-            {
-                "path": archive_path,
-                "mode": "100644",
-                "type": "blob",
-                "sha": index_blob_sha,
-            },
-            {
-                "path": "archive.csv",
-                "mode": "100644",
-                "type": "blob",
-                "sha": archive_csv_blob_sha,
-            },
-            {
-                "path": "favicon.ico",
-                "mode": "100644",
-                "type": "blob",
-                "sha": favicon_blob_sha,
-            },
-        ],
-    }
+    tree_data = {"base_tree": tree_sha, "tree": entries}
     tree_response = post(tree_url, json=tree_data, headers=headers, timeout=HTTP_TIMEOUT)
     tree_response.raise_for_status()
     new_tree_sha = tree_response.json()["sha"]
